@@ -1,14 +1,16 @@
+import gc
 from functools import lru_cache
 
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 from app.config import get_settings
 
 
 @lru_cache(maxsize=1)
-def get_embedding_model() -> SentenceTransformer:
+def get_embedding_model() -> TextEmbedding:
     settings = get_settings()
-    return SentenceTransformer(settings.embedding_model, device="cpu")
+    # Lightweight ONNX runtime (~120MB RAM vs ~480MB for PyTorch + SentenceTransformers)
+    return TextEmbedding(model_name=settings.embedding_model, threads=1)
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -23,17 +25,10 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
 
     for start in range(0, len(texts), batch_size):
         batch = texts[start : start + batch_size]
+        vectors = list(model.embed(batch, batch_size=batch_size))
+        all_vectors.extend([v.tolist() for v in vectors])
 
-        vectors = model.encode(
-            batch,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-            batch_size=batch_size,
-            convert_to_numpy=True,
-        )
-
-        all_vectors.extend(vectors.tolist())
-
+    gc.collect()
     return all_vectors
 
 
