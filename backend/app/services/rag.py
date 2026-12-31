@@ -94,6 +94,41 @@ def _sse(event_type: str, data: dict) -> str:
     return f"data: {json.dumps({'type': event_type, **data})}\n\n"
 
 
+def _prepare_context_and_sources(retrieved: list[dict]) -> tuple[str, list[dict]]:
+    """Deduplicate retrieved chunks by (source_name, chunk_index) and build context + citations."""
+    seen = set()
+    formatted_sources = []
+    context_blocks = []
+
+    for item in retrieved:
+        meta = item.get("metadata", {}) or {}
+        source = meta.get("source_name", "unknown")
+        source_type = meta.get("source_type", "unknown")
+        chunk_index = meta.get("chunk_index", -1)
+        score = item.get("score")
+        text = item.get("text", "")
+
+        dedup_key = (source, chunk_index, text[:80])
+        if dedup_key in seen:
+            continue
+        seen.add(dedup_key)
+
+        idx = len(formatted_sources) + 1
+        formatted_sources.append({
+            "source_type": source_type,
+            "source_name": source,
+            "chunk_index": chunk_index,
+            "text": text,
+            "score": score,
+            "metadata": meta,
+        })
+        context_blocks.append(
+            f"[Source {idx}] type={source_type}; name={source}; chunk={chunk_index}; score={score}\n{text}"
+        )
+
+    return "\n\n".join(context_blocks), formatted_sources
+
+
 class RAGService:
     def __init__(self) -> None:
         import httpx
@@ -196,26 +231,8 @@ class RAGService:
             self._log_bg(query_text=sanitized_query, response_preview=refusal, ttft_ms=lat, total_latency_ms=lat, cache_hit=False, tokens_saved=0, retrieval_confidence=confidence, faithfulness_score=0.0, guardrail_status="low_confidence_refusal", mode=active_mode, collection_name=collection_name)
             return
 
-        # 6. Format sources & context
-        formatted_sources = []
-        context_blocks = []
-        for i, item in enumerate(retrieved, start=1):
-            meta = item.get("metadata", {}) or {}
-            source = meta.get("source_name", "unknown")
-            source_type = meta.get("source_type", "unknown")
-            chunk_index = meta.get("chunk_index", -1)
-            score = item.get("score")
-
-            formatted_sources.append({
-                "source_type": source_type, "source_name": source,
-                "chunk_index": chunk_index, "text": item.get("text", ""),
-                "score": score, "metadata": meta,
-            })
-            context_blocks.append(
-                f"[Source {i}] type={source_type}; name={source}; chunk={chunk_index}; score={score}\n{item.get('text', '')}"
-            )
-
-        context = "\n\n".join(context_blocks)
+        # 6. Deduplicate & format sources + context
+        context, formatted_sources = _prepare_context_and_sources(retrieved)
 
         yield _sse("metadata", {"cache_hit": False, "sources": formatted_sources, "confidence": round(confidence, 2), "guardrail_status": guardrail_status})
 
@@ -361,25 +378,7 @@ Answer (ONLY from the retrieved context above):"""
                 "sources": [],
             }
 
-        context_blocks = []
-        formatted_sources = []
-        for i, item in enumerate(retrieved, start=1):
-            meta = item["metadata"]
-            source = meta.get("source_name", "unknown")
-            source_type = meta.get("source_type", "unknown")
-            chunk_index = meta.get("chunk_index", -1)
-            score = item.get("score")
-
-            formatted_sources.append({
-                "source_type": source_type, "source_name": source,
-                "chunk_index": chunk_index, "text": item.get("text", ""),
-                "score": score, "metadata": meta,
-            })
-            context_blocks.append(
-                f"[Source {i}] type={source_type}; name={source}; chunk={chunk_index}; score={score}\n{item['text']}"
-            )
-
-        context = "\n\n".join(context_blocks)
+        context, formatted_sources = _prepare_context_and_sources(retrieved)
         mode_instruction = MODE_PROMPTS.get(active_mode, MODE_PROMPTS["standard"])
 
         user_prompt = f"""Mode: {active_mode}
