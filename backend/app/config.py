@@ -7,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "qwen/qwen3.8-27b"
+    gemini_api_key: str = ""
+    max_visual_pdf_pages: int = 5
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     database_url: str = ""
@@ -28,6 +30,8 @@ class Settings(BaseSettings):
     def model_post_init(self, __context):
         if not self.groq_api_key:
             self.groq_api_key = os.getenv("GROQ_API_KEY", "")
+        if not self.gemini_api_key:
+            self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         if not self.database_url:
             self.database_url = os.getenv("DATABASE_URL", "")
 

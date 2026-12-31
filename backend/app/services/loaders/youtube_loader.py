@@ -111,9 +111,31 @@ def load_youtube_transcript(url_or_id: str) -> dict:
     if not text.strip():
         raise ValueError("Transcript was fetched but empty.")
 
+    source_url = f"https://www.youtube.com/watch?v={video_id}"
+    combined_text = f"YouTube video ID: {video_id}\nURL: {source_url}\n\nTranscript:\n{text}"
+    summary = None
+
+    try:
+        from app.services.gemini_helper import analyze_youtube_video
+
+        extra = analyze_youtube_video(source_url)
+        if extra:
+            summary = extra.get("summary") or None
+            visual_notes = extra.get("visual_notes") or ""
+            extra_sections = []
+            if summary:
+                extra_sections.append(f"Video Summary:\n{summary}")
+            if visual_notes:
+                extra_sections.append(f"Visual & Slide Notes:\n{visual_notes}")
+            if extra_sections:
+                combined_text = f"{combined_text}\n\n" + "\n\n".join(extra_sections)
+    except Exception:
+        pass
+
     return {
         "video_id": video_id,
         "source_name": f"youtube_{video_id}",
-        "text": f"YouTube video ID: {video_id}\nURL: https://www.youtube.com/watch?v={video_id}\n\nTranscript:\n{text}",
-        "source_url": f"https://www.youtube.com/watch?v={video_id}",
+        "text": combined_text,
+        "source_url": source_url,
+        "summary": summary,
     }

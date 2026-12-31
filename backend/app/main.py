@@ -114,6 +114,7 @@ def ingest_text_to_vector_db(
     source_name: str,
     text: str,
     source_url: str | None = None,
+    summary: str | None = None,
 ) -> IngestResponse:
     normalized_collection = validate_collection_name(collection_name)
     validate_text(text)
@@ -163,6 +164,7 @@ def ingest_text_to_vector_db(
         source_name=source_name,
         chunks_added=added_count,
         characters=original_characters,
+        summary=summary,
     )
 
 
@@ -384,6 +386,7 @@ def ingest_youtube(payload: UrlIngestRequest) -> IngestResponse:
         source_name=data["source_name"],
         text=data["text"],
         source_url=data["source_url"],
+        summary=data.get("summary"),
     )
 
 

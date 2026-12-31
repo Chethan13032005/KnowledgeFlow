@@ -32,6 +32,7 @@ class IngestResponse(BaseModel):
     source_name: str
     chunks_added: int
     characters: int
+    summary: str | None = None
 
 
 class SourceChunk(BaseModel):
