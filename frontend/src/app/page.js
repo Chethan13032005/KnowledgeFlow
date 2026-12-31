@@ -570,12 +570,9 @@ export default function Home() {
 
         {/* Center View Area */}
         <div className="centerContentArea">
-          {/* Top Bar with Collection Selector & Search */}
+          {/* Top Bar with Search & API Status */}
           <AppNavbar
-            collectionName={collectionName}
-            onOpenCollections={() => switchView("collections")}
             onOpenSearch={() => setIsSearchOpen(true)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
             isWakingUp={isWakingUp}
           />
 
@@ -682,21 +679,23 @@ export default function Home() {
           {currentView === "about" && <AboutView />}
         </div>
 
-        {/* Right Sidebar */}
-        <RightSidebar
-          stats={stats}
-          collectionName={collectionName}
-          topK={topK}
-          setTopK={setTopK}
-          persona={persona}
-          setPersona={setPersona}
-          memoryEnabled={memoryEnabled}
-          setMemoryEnabled={setMemoryEnabled}
-          chatHistory={chatHistory}
-          onClearMemory={handleClearMemory}
-          allSources={allSources}
-          onPreviewSource={(src) => setPreviewSource(src)}
-        />
+        {/* Right Sidebar — only visible in AI Assistant */}
+        {currentView === "chat" && (
+          <RightSidebar
+            stats={stats}
+            collectionName={collectionName}
+            topK={topK}
+            setTopK={setTopK}
+            persona={persona}
+            setPersona={setPersona}
+            memoryEnabled={memoryEnabled}
+            setMemoryEnabled={setMemoryEnabled}
+            chatHistory={chatHistory}
+            onClearMemory={handleClearMemory}
+            allSources={allSources}
+            onPreviewSource={(src) => setPreviewSource(src)}
+          />
+        )}
       </div>
 
       {/* Mobile Navigation */}

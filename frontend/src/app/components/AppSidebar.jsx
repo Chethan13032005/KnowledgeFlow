@@ -109,16 +109,7 @@ export default function AppSidebar({
     <aside className={`leftNavSidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="sidebarTopSection">
         <div className="sidebarBrandRow">
-          <div className="sidebarBrand">
-            <div className="brandLogoIcon" style={{ width: "28px", height: "28px" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-            </div>
-            {!collapsed && <span className="sidebarBrandText">KnowledgeFlow</span>}
-          </div>
+          {!collapsed && <span className="sidebarSectionLabel">Navigation</span>}
 
           <button
             type="button"

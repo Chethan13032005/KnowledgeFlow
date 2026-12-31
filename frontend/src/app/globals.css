@@ -15,7 +15,7 @@
 /* Light Theme Variables */
 [data-theme="light"],
 :root:not([data-theme="dark"]) {
-  --bg-app: #f1f5f9;
+  --bg-app: #f8fafc;
   --bg-sidebar: #ffffff;
   --bg-panel: #ffffff;
   --bg-panel-elevated: #ffffff;
@@ -25,17 +25,17 @@
   
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
-  --border-focus: #3b82f6;
+  --border-focus: #1d4ed8;
 
   --text-primary: #0f172a;
-  --text-secondary: #475569;
+  --text-secondary: #64748b;
   --text-muted: #64748b;
   --text-on-brand: #ffffff;
 
-  --brand-blue: #2563eb;
+  --brand-blue: #1d4ed8;
   --brand-cyan: #0284c7;
-  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
-  --brand-glow: 0 4px 20px rgba(37, 99, 235, 0.18);
+  --brand-gradient: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  --brand-glow: 0 4px 20px rgba(29, 78, 216, 0.16);
 
   --badge-green-bg: #dcfce7;
   --badge-green-text: #15803d;
@@ -118,7 +118,6 @@ html, body {
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 
 button, input, textarea, select {
@@ -2079,4 +2078,157 @@ button, input, textarea, select {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+
+/* Refined Compact Settings Modal & Controls */
+.settingsCompactModal {
+  max-width: 480px;
+  width: calc(100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.settingsCompactBody {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settingsDivider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  width: 100%;
+}
+
+.settingsRowControl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settingsRowTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settingsHelpText {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 2px;
+}
+
+.kfToggleSwitch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.kfToggleSwitch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.kfToggleSlider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--bg-active);
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  transition: background-color 0.15s ease;
+}
+
+.kfToggleSlider::before {
+  content: "";
+  position: absolute;
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  top: 2px;
+  background-color: var(--text-primary);
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.kfToggleSwitch input:checked + .kfToggleSlider {
+  background-color: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+
+.kfToggleSwitch input:checked + .kfToggleSlider::before {
+  transform: translateX(18px);
+  background-color: #ffffff;
+}
+
+.kfBtnDangerOutline {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--badge-red-text);
+  color: var(--badge-red-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kfBtnDangerOutline:hover {
+  background: var(--badge-red-bg);
+}
+
+.kfBtnDanger {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--badge-red-text);
+  color: #ffffff;
+  background: #dc2626;
+  cursor: pointer;
+}
+
+.kfBtnGhost {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sidebarSectionLabel {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.kpiStatCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 92px;
+}
+
+.metricStatValue {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

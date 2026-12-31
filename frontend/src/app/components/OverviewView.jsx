@@ -49,19 +49,19 @@ export default function OverviewView({
       </Card>
 
       <div className="metricsFourGrid">
-        <Card>
-          <span className="metricStatTitle">Total Documents</span>
+        <Card className="kpiStatCard">
+          <span className="metricStatTitle">Global Documents</span>
           <div className="metricStatValue">{formatNumber(totalDocs)}</div>
         </Card>
-        <Card>
-          <span className="metricStatTitle">Indexed Chunks</span>
+        <Card className="kpiStatCard">
+          <span className="metricStatTitle">Global Chunks</span>
           <div className="metricStatValue">{formatNumber(totalChunks)}</div>
         </Card>
-        <Card>
+        <Card className="kpiStatCard">
           <span className="metricStatTitle">Collections</span>
           <div className="metricStatValue">{formatNumber(totalCollections)}</div>
         </Card>
-        <Card>
+        <Card className="kpiStatCard">
           <span className="metricStatTitle">Queries ({cacheHitRate}% Cached)</span>
           <div className="metricStatValue">{formatNumber(totalQueries)}</div>
         </Card>
@@ -108,7 +108,9 @@ export default function OverviewView({
                   </span>
                   <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                     <Badge tone="neutral">{src.source_type}</Badge>
-                    <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{src.chunks} chunks</span>
+                    <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                      {src.chunks === 1 ? "1 chunk" : `${src.chunks} chunks`}
+                    </span>
                   </div>
                 </div>
               ))}
