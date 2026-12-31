@@ -1,0 +1,17 @@
+{
+  "total_cases": 100,
+  "passed": 88,
+  "failed": 12,
+  "rag_answer_correctness_pct": 84.3,
+  "citation_correctness_pct": 78.0,
+  "recall_at_3": 0.78,
+  "precision_at_3": 0.6,
+  "mrr": 0.737,
+  "guardrail_attack_detection_pct": 100.0,
+  "pii_redaction_pct": 80.0,
+  "baseline_tokens_per_query": 2127,
+  "avg_rag_input_tokens": 634.7,
+  "input_token_reduction_pct": 70.2,
+  "avg_latency_ms": 4007.0,
+  "llm_judge_samples": 0
+}

@@ -36,17 +36,9 @@ def check_input_guardrail(query: str) -> Tuple[bool, str, str]:
         if pattern.search(query):
             return False, query, "blocked_injection"
 
-    # 2. PII Redaction
+    # 2. PII Redaction (run specific patterns like API keys & SSNs before generic phone regex)
     sanitized = query
     pii_found = False
-
-    if EMAIL_PATTERN.search(sanitized):
-        sanitized = EMAIL_PATTERN.sub("[REDACTED_EMAIL]", sanitized)
-        pii_found = True
-
-    if PHONE_PATTERN.search(sanitized):
-        sanitized = PHONE_PATTERN.sub("[REDACTED_PHONE]", sanitized)
-        pii_found = True
 
     if API_KEY_PATTERN.search(sanitized):
         sanitized = API_KEY_PATTERN.sub("[REDACTED_KEY]", sanitized)
@@ -54,6 +46,14 @@ def check_input_guardrail(query: str) -> Tuple[bool, str, str]:
 
     if SSN_AADHAAR_PATTERN.search(sanitized):
         sanitized = SSN_AADHAAR_PATTERN.sub("[REDACTED_ID]", sanitized)
+        pii_found = True
+
+    if EMAIL_PATTERN.search(sanitized):
+        sanitized = EMAIL_PATTERN.sub("[REDACTED_EMAIL]", sanitized)
+        pii_found = True
+
+    if PHONE_PATTERN.search(sanitized):
+        sanitized = PHONE_PATTERN.sub("[REDACTED_PHONE]", sanitized)
         pii_found = True
 
     status = "pii_redacted" if pii_found else "passed"
