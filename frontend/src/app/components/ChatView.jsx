@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AnswerBlocks from "./AnswerBlocks";
+import { ConfirmDialog } from "./ui/Primitives";
 import { PERSONAS } from "../lib/constants";
 
 export default function ChatView({
@@ -16,12 +17,14 @@ export default function ChatView({
   collectionName = "default",
   queryLoading,
   handleAsk,
+  onStopGeneration,
   handleClearQuestion,
   onNewChat,
   copyText,
   onOpenIngest,
   onPreviewSource,
 }) {
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   // Auto-scroll to latest message whenever messages update or loading state changes
@@ -140,13 +143,10 @@ export default function ChatView({
               <button
                 type="button"
                 className="newChatButton"
-                onClick={onNewChat}
-                title="Start a fresh conversation"
+                onClick={() => setConfirmClearOpen(true)}
+                title="Clear conversation"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span>New Chat</span>
+                <span>Clear Chat</span>
               </button>
             </div>
 
@@ -244,7 +244,7 @@ export default function ChatView({
 
                     {faithfulness > 0 && (
                       <span className="trustPill" style={{ background: "rgba(168, 85, 247, 0.12)", color: "#a855f7", border: "1px solid rgba(168, 85, 247, 0.25)", fontSize: "11px", padding: "3px 8px" }}>
-                        🎯 Faithfulness: {faithfulness}%
+                        Context Overlap: {faithfulness}%
                       </span>
                     )}
 
@@ -336,12 +336,21 @@ export default function ChatView({
             📎
           </button>
 
-          <input
-            type="text"
+          <textarea
+            rows={1}
             className="chatTextareaInput"
-            placeholder={queryLoading ? "KnowledgeFlow is streaming answer..." : "Ask a question across your ingested knowledge... (Press Enter to send)"}
+            style={{ resize: "none", paddingTop: "8px", paddingBottom: "8px", lineHeight: 1.4 }}
+            placeholder={queryLoading ? "KnowledgeFlow is streaming answer..." : "Ask a question... (Enter to send, Shift+Enter for newline)"}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (!queryLoading && question.trim()) {
+                  handleAsk();
+                }
+              }
+            }}
             autoFocus
           />
 
@@ -358,23 +367,43 @@ export default function ChatView({
             ))}
           </select>
 
-          <button
-            type="submit"
-            className="sendButton"
-            disabled={!question.trim() || queryLoading}
-            title={queryLoading ? "Streaming answer..." : "Send Question"}
-          >
-            {queryLoading ? (
-              <span style={{ fontSize: "12px", animation: "spin 1s linear infinite" }}>✦</span>
-            ) : (
+          {queryLoading ? (
+            <button
+              type="button"
+              className="sendButton"
+              style={{ background: "#dc2626" }}
+              onClick={onStopGeneration}
+              title="Stop Generation"
+            >
+              ■
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="sendButton"
+              disabled={!question.trim()}
+              title="Send Question"
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13" />
                 <polygon points="22 2 15 22 11 13 2 9 22 2" />
               </svg>
-            )}
-          </button>
+            </button>
+          )}
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmClearOpen}
+        title="Clear conversation?"
+        message="This will remove all messages from the current chat view."
+        confirmLabel="Clear Chat"
+        onConfirm={() => {
+          setConfirmClearOpen(false);
+          onNewChat();
+        }}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 }

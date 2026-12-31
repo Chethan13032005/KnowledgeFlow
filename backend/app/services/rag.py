@@ -153,7 +153,9 @@ class RAGService:
         q_vector = embed_query(sanitized_query)
         log_timing("query embedding", time.perf_counter() - t_emb)
 
-        cached = self.vector_store.check_semantic_cache(q_vector, mode=active_mode, threshold=0.84)
+        cached = self.vector_store.check_semantic_cache(
+            q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+        )
         if cached:
             ttft_ms = (time.perf_counter() - total_start) * 1000
             cached_answer = cached.get("response_text", "")
@@ -292,8 +294,12 @@ Answer (ONLY from the retrieved context above):"""
                     and confidence >= MIN_CONFIDENCE_THRESHOLD
                 ):
                     self.vector_store.store_semantic_cache(
-                        query_text=sanitized_query, q_vector=q_vector,
-                        response_text=full_answer, sources=formatted_sources, mode=active_mode,
+                        query_text=sanitized_query,
+                        q_vector=q_vector,
+                        response_text=full_answer,
+                        sources=formatted_sources,
+                        mode=active_mode,
+                        collection_name=collection_name,
                     )
                 self.vector_store.log_query_telemetry(
                     query_text=sanitized_query, response_preview=full_answer,
@@ -329,7 +335,9 @@ Answer (ONLY from the retrieved context above):"""
 
         # Check cache (universal across text, code, docs)
         q_vector = embed_query(sanitized_query)
-        cached = self.vector_store.check_semantic_cache(q_vector, mode=active_mode, threshold=0.84)
+        cached = self.vector_store.check_semantic_cache(
+            q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+        )
         if cached:
             return {
                 "answer": cached["response_text"],
@@ -412,7 +420,7 @@ Answer (ONLY from the retrieved context above):"""
         ):
             threading.Thread(
                 target=self.vector_store.store_semantic_cache,
-                args=(sanitized_query, q_vector, answer, formatted_sources, active_mode),
+                args=(sanitized_query, q_vector, answer, formatted_sources, active_mode, collection_name),
                 daemon=True,
             ).start()
 

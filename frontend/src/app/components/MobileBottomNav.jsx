@@ -1,12 +1,12 @@
 "use client";
 
-export default function MobileBottomNav({ currentView, setCurrentView, onOpenSettings }) {
+export default function MobileBottomNav({ currentView, setCurrentView }) {
   const navItems = [
-    { id: "chat", label: "Chat", icon: "💬" },
-    { id: "ingest", label: "Ingest", icon: "📥" },
-    { id: "collections", label: "Collections", icon: "📁" },
-    { id: "analytics", label: "Analytics", icon: "📊" },
-    { id: "activity", label: "Activity", icon: "🕒" },
+    { id: "chat", label: "Assistant" },
+    { id: "ingest", label: "Docs" },
+    { id: "collections", label: "Spaces" },
+    { id: "analytics", label: "Analytics" },
+    { id: "activity", label: "Activity" },
   ];
 
   return (
@@ -14,11 +14,11 @@ export default function MobileBottomNav({ currentView, setCurrentView, onOpenSet
       {navItems.map((item) => (
         <button
           key={item.id}
+          type="button"
           className={`mobileNavBtn ${currentView === item.id ? "active" : ""}`}
           onClick={() => setCurrentView(item.id)}
           title={item.label}
         >
-          <span className="mobileNavIcon">{item.icon}</span>
           <span className="mobileNavLabel">{item.label}</span>
         </button>
       ))}

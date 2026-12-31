@@ -393,37 +393,33 @@ class VectorStore:
                 )
         return True
 
-    def check_semantic_cache(self, q_vector: list[float], mode: str, threshold: float = 0.84) -> dict[str, Any] | None:
+    def check_semantic_cache(
+        self, q_vector: list[float], mode: str, collection_name: str = "default", threshold: float = 0.84
+    ) -> dict[str, Any] | None:
         """
-        Check semantic cache for query similarity >= threshold.
-        Applies universally across all content types (normal text, code, docs) and modes.
-        Prefers exact mode match if available, but matches any valid cached answer above threshold.
+        Check semantic cache for query similarity >= threshold scoped by collection_name and mode.
         Returns cached response or None.
         """
         pg_vec = vector_to_pg(q_vector)
+        target_mode = mode or "student"
+        target_col = collection_name or "default"
         try:
             with self.get_conn() as conn:
                 with conn.cursor() as cur:
-                    # Try stored procedure first
-                    try:
-                        cur.execute(
-                            "SELECT id, query_text, response_text, sources, similarity FROM match_semantic_cache(%s::extensions.vector, %s, %s);",
-                            (pg_vec, mode or "standard", threshold),
-                        )
-                        row = cur.fetchone()
-                    except Exception:
-                        conn.rollback()
-                        cur.execute(
-                            """
-                            SELECT id, query_text, response_text, sources, (1 - (query_embedding <=> %s::extensions.vector))::float AS similarity
-                            FROM semantic_cache
-                            WHERE mode = %s AND (1 - (query_embedding <=> %s::extensions.vector)) >= %s
-                            ORDER BY query_embedding <=> %s::extensions.vector
-                            LIMIT 1;
-                            """,
-                            (pg_vec, mode or "student", pg_vec, threshold, pg_vec),
-                        )
-                        row = cur.fetchone()
+                    cur.execute(
+                        """
+                        SELECT id, query_text, response_text, sources,
+                               (1 - (query_embedding <=> %s::extensions.vector))::float AS similarity
+                        FROM semantic_cache
+                        WHERE collection_name = %s
+                          AND mode = %s
+                          AND (1 - (query_embedding <=> %s::extensions.vector)) >= %s
+                        ORDER BY query_embedding <=> %s::extensions.vector
+                        LIMIT 1;
+                        """,
+                        (pg_vec, target_col, target_mode, pg_vec, threshold, pg_vec),
+                    )
+                    row = cur.fetchone()
 
                     if row:
                         cache_id = row["id"]
@@ -443,9 +439,17 @@ class VectorStore:
                 print(f"[semantic_cache error] {e}")
         return None
 
-    def store_semantic_cache(self, query_text: str, q_vector: list[float], response_text: str, sources: list[dict], mode: str) -> None:
+    def store_semantic_cache(
+        self,
+        query_text: str,
+        q_vector: list[float],
+        response_text: str,
+        sources: list[dict],
+        mode: str,
+        collection_name: str = "default",
+    ) -> None:
         """
-        Store answered query into semantic cache. Invoked via BackgroundTasks.
+        Store answered query into semantic cache scoped by collection_name and mode.
         """
         pg_vec = vector_to_pg(q_vector)
         try:
@@ -453,14 +457,27 @@ class VectorStore:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        INSERT INTO semantic_cache (query_text, query_embedding, response_text, sources, mode)
-                        VALUES (%s, %s::extensions.vector, %s, %s, %s);
+                        INSERT INTO semantic_cache (query_text, query_embedding, response_text, sources, mode, collection_name)
+                        VALUES (%s, %s::extensions.vector, %s, %s, %s, %s);
                         """,
-                        (query_text, pg_vec, response_text, Jsonb(sources), mode),
+                        (query_text, pg_vec, response_text, Jsonb(sources), mode, collection_name or "default"),
                     )
         except Exception as e:
             if get_settings().debug_timing:
                 print(f"[store_semantic_cache error] {e}")
+
+    def invalidate_collection_cache(self, collection_name: str) -> None:
+        """Remove cached answers for a collection when its documents change."""
+        try:
+            with self.get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "DELETE FROM semantic_cache WHERE collection_name = %s;",
+                        (collection_name or "default",),
+                    )
+        except Exception as e:
+            if get_settings().debug_timing:
+                print(f"[invalidate_collection_cache error] {e}")
 
     def log_query_telemetry(
         self,

@@ -6,12 +6,15 @@ import { request, streamQuery } from "./lib/api";
 import BrandHeader from "./components/BrandHeader";
 import AppSidebar from "./components/AppSidebar";
 import AppNavbar from "./components/AppNavbar";
+import OverviewView from "./components/OverviewView";
 import ChatView from "./components/ChatView";
 import RightSidebar from "./components/RightSidebar";
 import IngestView from "./components/IngestView";
 import CollectionsView from "./components/CollectionsView";
 import AnalyticsView from "./components/AnalyticsView";
 import ActivityLogView from "./components/ActivityLogView";
+import HowItWorksView from "./components/HowItWorksView";
+import AboutView from "./components/AboutView";
 import SettingsModal from "./components/SettingsModal";
 import SourcePreviewModal from "./components/SourcePreviewModal";
 import SearchModal from "./components/SearchModal";
@@ -21,8 +24,8 @@ export default function Home() {
   // Theme State ("light" | "dark")
   const [theme, setTheme] = useState("dark");
 
-  // Navigation State ("chat" | "ingest" | "collections" | "analytics" | "activity")
-  const [currentView, setCurrentView] = useState("chat");
+  // Navigation State ("overview" | "chat" | "ingest" | "collections" | "analytics" | "activity" | "how-it-works" | "about")
+  const [currentView, setCurrentView] = useState("overview");
 
   // Smooth view switching — reload analytics on switch
   function switchView(view) {
@@ -68,23 +71,11 @@ export default function Home() {
   const [chatHistory, setChatHistory] = useState([]);
   const [queryLoading, setQueryLoading] = useState(false);
   const [memoryEnabled, setMemoryEnabled] = useState(true);
+  const abortControllerRef = useRef(null);
 
   // Toast & Activity
   const [toast, setToast] = useState(null);
-  const [activity, setActivity] = useState([
-    {
-      id: "1",
-      type: "ingest",
-      message: "Ingested DP_Notes.pdf into dsa-placement-master",
-      time: "10 mins ago",
-    },
-    {
-      id: "2",
-      type: "query",
-      message: 'Asked "Explain Dynamic Programming with real-world example"',
-      time: "5 mins ago",
-    },
-  ]);
+  const [activity, setActivity] = useState([]);
 
   // Load Theme Preference on Mount
   useEffect(() => {
@@ -362,6 +353,7 @@ export default function Home() {
 
     setMessages((prev) => [...prev, userMessage, assistantPlaceholder]);
     setQueryLoading(true);
+    abortControllerRef.current = new AbortController();
 
     let accumulatedAnswer = "";
     let retrievedSources = [];
@@ -374,6 +366,7 @@ export default function Home() {
         mode: persona,
         persona,
         chat_history: memoryEnabled ? chatHistory.slice(-6) : [],
+        signal: abortControllerRef.current.signal,
         onStart: () => {
           // SSE connection started
         },
@@ -487,6 +480,18 @@ export default function Home() {
     }
   }
 
+  function handleStopGeneration() {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+      setQueryLoading(false);
+      setMessages((prev) =>
+        prev.map((msg) => (msg.loading ? { ...msg, loading: false } : msg))
+      );
+      showToast("info", "Generation stopped.");
+    }
+  }
+
   function handleNewChat() {
     setMessages([]);
     setQuestion("");
@@ -547,7 +552,6 @@ export default function Home() {
       <BrandHeader
         theme={theme}
         onToggleTheme={handleThemeChange}
-        isWakingUp={isWakingUp}
       />
 
       {/* Main Workspace (3-Column Layout) */}
@@ -560,6 +564,7 @@ export default function Home() {
           setCollectionName={setCollectionName}
           collections={collections}
           stats={stats}
+          onNewChat={handleNewChat}
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
@@ -571,7 +576,25 @@ export default function Home() {
             onOpenCollections={() => switchView("collections")}
             onOpenSearch={() => setIsSearchOpen(true)}
             onOpenSettings={() => setIsSettingsOpen(true)}
+            isWakingUp={isWakingUp}
           />
+
+          {currentView === "overview" && (
+            <OverviewView
+              collectionName={collectionName}
+              collections={collections}
+              analyticsData={analyticsData}
+              realtimeData={realtimeAnalytics}
+              stats={stats}
+              allSources={allSources}
+              activity={activity}
+              onNavigate={switchView}
+              onSelectCollection={(c) => {
+                setCollectionName(c);
+                switchView("chat");
+              }}
+            />
+          )}
 
           {/* Zero-Blink Chat View: Remains continuously mounted */}
           <div
@@ -595,6 +618,7 @@ export default function Home() {
               collectionName={collectionName}
               queryLoading={queryLoading}
               handleAsk={handleAsk}
+              onStopGeneration={handleStopGeneration}
               handleClearQuestion={handleClearQuestion}
               onNewChat={handleNewChat}
               copyText={copyText}
@@ -652,6 +676,10 @@ export default function Home() {
               onClearActivity={() => setActivity([])}
             />
           )}
+
+          {currentView === "how-it-works" && <HowItWorksView />}
+
+          {currentView === "about" && <AboutView />}
         </div>
 
         {/* Right Sidebar */}

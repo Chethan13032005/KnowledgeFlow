@@ -31,6 +31,8 @@ from app.services.vector_store import get_vector_store, normalize_collection_nam
 
 settings = get_settings()
 
+DEMO_PROTECTED_COLLECTIONS = {"dsa-placement-master", "sql"}
+
 app = FastAPI(
     title="KnowledgeFlow API",
     description="KnowledgeFlow - Multi-source knowledge processing API using Supabase pgvector and Groq.",
@@ -141,11 +143,14 @@ def ingest_text_to_vector_db(
     )
 
     try:
-        added_count = get_vector_store().add_chunks(
+        vs = get_vector_store()
+        added_count = vs.add_chunks(
             normalized_collection,
             [chunk.text for chunk in chunks],
             metadatas,
         )
+        if added_count > 0:
+            vs.invalidate_collection_cache(normalized_collection)
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -275,7 +280,11 @@ def get_source_chunks(collection_name: str, source_name: str) -> SourceChunksRes
 @app.delete("/collections/{collection_name}/sources/{source_name}", tags=["Collections"])
 def delete_source(collection_name: str, source_name: str) -> dict:
     normalized = validate_collection_name(collection_name)
-    get_vector_store().delete_source(normalized, source_name)
+    if normalized in DEMO_PROTECTED_COLLECTIONS:
+        raise HTTPException(status_code=403, detail=f"Demo collection '{normalized}' is protected from public deletion.")
+    vs = get_vector_store()
+    vs.delete_source(normalized, source_name)
+    vs.invalidate_collection_cache(normalized)
     return {
         "deleted": True,
         "collection_name": normalized,
@@ -286,7 +295,11 @@ def delete_source(collection_name: str, source_name: str) -> dict:
 @app.delete("/collections/{collection_name}", tags=["Collections"])
 def delete_collection(collection_name: str) -> dict:
     normalized_collection = validate_collection_name(collection_name)
-    get_vector_store().delete_collection(normalized_collection)
+    if normalized_collection in DEMO_PROTECTED_COLLECTIONS:
+        raise HTTPException(status_code=403, detail=f"Demo collection '{normalized_collection}' is protected from public deletion.")
+    vs = get_vector_store()
+    vs.delete_collection(normalized_collection)
+    vs.invalidate_collection_cache(normalized_collection)
 
     return {
         "deleted": True,
@@ -435,6 +448,4 @@ def query(payload: QueryRequest) -> dict:
             "sources": sources,
         }
     except Exception as exc:
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Query error: {str(exc)}")
+        raise HTTPException(status_code=500, detail=f"Query failed: {type(exc).__name__}")
