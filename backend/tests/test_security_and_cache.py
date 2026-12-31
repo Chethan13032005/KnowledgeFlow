@@ -42,6 +42,21 @@ class TestKnowledgeFlowSuite(unittest.TestCase):
         self.assertTrue(safe)
         self.assertEqual(status, "passed")
 
+    def test_api_key_not_corrupted_by_phone_regex(self):
+        safe, sanitized, status = check_input_guardrail("My key is sk-abcdef12345678901234567890, explain SELECT.")
+        self.assertTrue(safe)
+        self.assertEqual(status, "pii_redacted")
+        self.assertIn("[REDACTED_KEY]", sanitized)
+        self.assertNotIn("[REDACTED_PHONE]", sanitized)
+
+    def test_chunk_deduplication(self):
+        from app.services.rag import _prepare_context_and_sources
+
+        dup = {"text": "CREATE TABLE creates a table.", "score": 0.85, "metadata": {"source_name": "sql_notes", "source_type": "file", "chunk_index": 0}}
+        ctx, sources = _prepare_context_and_sources([dup, dup])
+        self.assertEqual(len(sources), 1)
+        self.assertEqual(ctx.count("[Source "), 1)
+
     def test_chunker_and_cleaner(self):
         raw = "Hello   world.\n\n\nThis is   a test document for KnowledgeFlow."
         cleaned = clean_text(raw)
