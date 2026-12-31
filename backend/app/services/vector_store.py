@@ -417,13 +417,11 @@ class VectorStore:
                             """
                             SELECT id, query_text, response_text, sources, (1 - (query_embedding <=> %s::extensions.vector))::float AS similarity
                             FROM semantic_cache
-                            WHERE (1 - (query_embedding <=> %s::extensions.vector)) >= %s
-                            ORDER BY 
-                                CASE WHEN mode = %s THEN 0 ELSE 1 END,
-                                query_embedding <=> %s::extensions.vector
+                            WHERE mode = %s AND (1 - (query_embedding <=> %s::extensions.vector)) >= %s
+                            ORDER BY query_embedding <=> %s::extensions.vector
                             LIMIT 1;
                             """,
-                            (pg_vec, pg_vec, threshold, mode or "standard", pg_vec),
+                            (pg_vec, mode or "student", pg_vec, threshold, pg_vec),
                         )
                         row = cur.fetchone()
 

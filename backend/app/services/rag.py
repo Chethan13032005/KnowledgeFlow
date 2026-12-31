@@ -15,12 +15,10 @@ from app.services.vector_store import get_vector_store
 MIN_CONFIDENCE_THRESHOLD = 0.40
 
 MODE_PROMPTS = {
-    "standard": "Provide a balanced, clear answer grounded strictly in the retrieved context.",
-    "deep_research": "Perform an analytical synthesis across all retrieved context. Structure with clear sections and compare perspectives present in the sources.",
+    "student": "Explain clearly with approachable examples and a structured breakdown suitable for a student.",
+    "developer": "Emphasize technical implementation, code snippets, syntax, data structures, and architectural tradeoffs.",
     "concise": "Provide a rapid, high signal-to-noise answer. Avoid filler. Use compact bullet points and direct conclusions only.",
-    "code_focused": "Emphasize implementation, code snippets, syntax, data structures, and architectural patterns found in the context.",
-    "student": "Explain clearly with approachable examples and structured breakdown suitable for a student.",
-    "interviewer": "Deliver concise, technical, interview-grade explanations emphasizing tradeoffs and architecture.",
+    "standard": "Provide a balanced, clear answer grounded strictly in the retrieved context.",
 }
 
 # Strict system prompt that prevents hallucination
@@ -32,7 +30,7 @@ STRICT_SYSTEM_PROMPT = (
     "'The uploaded sources do not contain information about this topic. Please ingest relevant documents first.'\n"
     "3. NEVER generate information from your general knowledge. NEVER say 'I can provide a general overview' or similar.\n"
     "4. NEVER fabricate, infer, or extend beyond what the sources explicitly state.\n"
-    "5. Keep your answer concise and complete within 250 words. Do not start long explanations that would get cut off.\n"
+    "5. Always finish your answer completely — never stop mid-sentence.\n"
     "6. Use conversation history ONLY to resolve pronouns (it, this, that) — NOT as a source of facts.\n"
     "7. Start with the direct answer. Use bullet points when helpful.\n"
 )
@@ -234,10 +232,10 @@ Current question:
 Retrieved context:
 {context}
 
-Answer (ONLY from the retrieved context above, max 250 words):"""
+Answer (ONLY from the retrieved context above):"""
 
         # 8. Stream from Groq
-        max_tokens = 400 if active_mode == "deep_research" else 280
+        max_tokens = 750
         ttft_ms = 0.0
         full_answer_parts = []
 
@@ -388,7 +386,7 @@ Current question:
 Retrieved context:
 {context}
 
-Answer (ONLY from the retrieved context above, max 250 words):"""
+Answer (ONLY from the retrieved context above):"""
 
         t1 = time.perf_counter()
         completion = self.client.chat.completions.create(
@@ -398,7 +396,7 @@ Answer (ONLY from the retrieved context above, max 250 words):"""
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.15,
-            max_tokens=400 if active_mode == "deep_research" else 280,
+            max_tokens=750,
         )
 
         log_timing("groq llm", time.perf_counter() - t1)
