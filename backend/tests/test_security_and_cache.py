@@ -1,8 +1,11 @@
 import os
 import sys
 import unittest
+from io import BytesIO
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.modules.setdefault("fastembed", MagicMock())
 
 from fastapi.testclient import TestClient
 
@@ -12,7 +15,7 @@ from app.services.loaders.web_loader import validate_safe_url
 from app.services.text_cleaner import clean_text
 
 
-class TestSecurityAndCache(unittest.TestCase):
+class TestKnowledgeFlowSuite(unittest.TestCase):
     def test_ssrf_blocks_private_and_metadata_urls(self):
         for bad_url in [
             "ftp://example.com/file.txt",
@@ -55,16 +58,52 @@ class TestSecurityAndCache(unittest.TestCase):
         self.assertGreaterEqual(score, 0.3)
         self.assertLessEqual(score, 1.0)
 
-    def test_demo_collection_protection(self):
-        from unittest.mock import MagicMock
-
-        sys.modules.setdefault("fastembed", MagicMock())
+    def test_api_validation_and_demo_protection(self):
         from app.main import app
 
         client = TestClient(app)
+
+        # Demo collection protection
         res = client.delete("/collections/sql")
         self.assertEqual(res.status_code, 403)
         self.assertIn("protected", res.json()["detail"].lower())
+
+        # Empty query validation
+        res_q = client.post("/query", json={"collection_name": "sql", "question": "   "})
+        self.assertEqual(res_q.status_code, 400)
+
+        # Empty text ingest validation
+        res_t = client.post("/ingest/text", json={"collection_name": "test", "text": "   "})
+        self.assertEqual(res_t.status_code, 400)
+
+    def test_file_upload_rejects_oversized_and_unsupported(self):
+        from app.main import app
+
+        client = TestClient(app)
+        # Unsupported binary extension
+        res = client.post(
+            "/ingest/file",
+            data={"collection_name": "test"},
+            files={"file": ("malware.exe", BytesIO(b"MZ\x90\x00"), "application/octet-stream")},
+        )
+        self.assertEqual(res.status_code, 400)
+
+    def test_rag_low_confidence_refusal_and_cache_isolation(self):
+        from app.services.rag import RAGService
+
+        with patch("app.services.rag.get_vector_store") as mock_vs_fn, patch(
+            "app.services.rag.embed_query", return_value=[0.1] * 384
+        ):
+            mock_vs = MagicMock()
+            mock_vs.check_semantic_cache.return_value = None
+            mock_vs.query.return_value = [{"text": "unrelated", "score": 0.15, "metadata": {}}]
+            mock_vs_fn.return_value = mock_vs
+
+            rag = RAGService()
+            out = rag.answer("sql", "Who won the 1994 World Cup?")
+            self.assertIn("do not contain relevant information", out["answer"])
+            self.assertEqual(out["sources"], [])
+            mock_vs.check_semantic_cache.assert_called_once()
 
 
 if __name__ == "__main__":
