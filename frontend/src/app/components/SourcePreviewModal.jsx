@@ -1,11 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { request } from "../lib/api";
 
-export default function SourcePreviewModal({ source, isOpen, onClose }) {
+export default function SourcePreviewModal({ source, isOpen, onClose, collectionName }) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [fetchedChunks, setFetchedChunks] = useState([]);
+  const [loadingChunks, setLoadingChunks] = useState(false);
 
-  if (!isOpen || !source) return null;
+  const open = isOpen !== undefined ? isOpen : Boolean(source);
+
+  useEffect(() => {
+    setCurrentPage(1);
+    setFetchedChunks([]);
+    if (!open || !source || !source._isSourceMeta || !collectionName || !source.source_name) {
+      return;
+    }
+    let cancelled = false;
+    setLoadingChunks(true);
+    request(
+      `/collections/${encodeURIComponent(collectionName)}/sources/${encodeURIComponent(source.source_name)}/chunks`
+    )
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.chunks)) {
+          setFetchedChunks(data.chunks);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingChunks(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, source, collectionName]);
+
+  if (!open || !source) return null;
 
   const title = source.source_name || "Document Preview";
   const type = source.source_type || source.metadata?.source_type || "document";
@@ -46,9 +76,37 @@ export default function SourcePreviewModal({ source, isOpen, onClose }) {
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>
-              To inspect chunk content, ask a question in Chat and click a retrieved chunk.
-            </p>
+            {loadingChunks ? (
+              <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>
+                Loading indexed chunks...
+              </p>
+            ) : fetchedChunks.length > 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "260px", overflowY: "auto" }}>
+                {fetchedChunks.map((ch) => (
+                  <div
+                    key={ch.id || ch.chunk_index}
+                    style={{
+                      background: "var(--bg-input)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: "var(--radius-sm)",
+                      padding: "10px 12px",
+                      fontSize: "12px",
+                      fontFamily: "var(--font-mono)",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: "var(--brand-blue)", marginBottom: "4px" }}>
+                      Chunk {ch.chunk_index + 1} ({ch.char_count} chars)
+                    </div>
+                    {ch.content}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "center" }}>
+                No chunk text found for this source.
+              </p>
+            )}
           </div>
         </div>
       </div>

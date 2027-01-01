@@ -12,7 +12,7 @@ from app.services.guardrails import check_input_guardrail, compute_faithfulness_
 from app.services.vector_store import get_vector_store
 
 # Minimum retrieval confidence to attempt an answer — below this, refuse
-MIN_CONFIDENCE_THRESHOLD = 0.40
+MIN_CONFIDENCE_THRESHOLD = 0.25
 
 MODE_PROMPTS = {
     "student": "Explain clearly with approachable examples and a structured breakdown suitable for a student.",

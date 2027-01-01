@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
 
     max_file_mb: int = 10
-    max_source_chars: int = 12000
-    max_chunks_per_source: int = 10
+    max_source_chars: int = 60000
+    max_chunks_per_source: int = 50
     embedding_batch_size: int = 1
 
     db_pool_min_size: int = 1
