@@ -711,18 +711,10 @@ export default function Home() {
         {/* Right Sidebar — only visible in AI Assistant */}
         {currentView === "chat" && (
           <RightSidebar
-            stats={stats}
-            collectionName={collectionName}
-            topK={topK}
-            setTopK={setTopK}
-            persona={persona}
-            setPersona={setPersona}
-            memoryEnabled={memoryEnabled}
-            setMemoryEnabled={setMemoryEnabled}
-            chatHistory={chatHistory}
-            onClearMemory={handleClearMemory}
             allSources={allSources}
-            onPreviewSource={(src) => setPreviewSource(src)}
+            selectedSources={selectedSources}
+            onToggleSource={handleToggleSource}
+            onDeleteSource={handleDeleteSource}
           />
         )}
       </div>
