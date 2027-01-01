@@ -201,7 +201,7 @@ def test_gemini():
     try:
         from google import genai
         client = genai.Client(api_key=key)
-        resp = client.models.generate_content(model="gemini-2.5-flash", contents="Reply with OK")
+        resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents="Reply with OK")
         return {"status": "ok", "reply": (resp.text or "").strip(), "key_prefix": key[:6] + "..."}
     except Exception as exc:
         return {"status": "error", "error": f"{type(exc).__name__}: {str(exc)}", "key_prefix": key[:6] + "..."}

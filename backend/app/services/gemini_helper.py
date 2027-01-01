@@ -3,7 +3,7 @@ from typing import Any
 
 from app.config import get_settings
 
-PRIMARY_GEMINI_MODEL = "gemini-2.5-flash"
+PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
 
 
