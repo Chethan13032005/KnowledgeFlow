@@ -75,10 +75,10 @@ def analyze_youtube_video(url: str) -> dict[str, str] | None:
     return {"summary": raw[:350], "visual_notes": raw}
 
 
-def extract_pdf_page_visual(png_bytes: bytes, page_number: int) -> str | None:
+def extract_image_visual(image_bytes: bytes, mime_type: str, context_label: str) -> str | None:
     """
-    Extract structured Markdown (preserving text, converting charts/tables to Markdown tables,
-    and describing diagrams step-by-step) from a rendered PDF page image.
+    Extract text, Markdown tables, and diagram descriptions from any image bytes
+    (used for PDF pages, DOCX embedded images, and PPTX slide images).
     """
     try:
         from google.genai import types
@@ -86,13 +86,17 @@ def extract_pdf_page_visual(png_bytes: bytes, page_number: int) -> str | None:
         return None
 
     prompt = (
-        f"You are extracting content from PDF page {page_number}. "
-        "Preserve all visible page text accurately. "
+        f"You are extracting content from {context_label}. "
+        "Preserve all visible text accurately. "
         "Convert any charts, graphs, or tables into structured Markdown tables with exact values and labels. "
         "Describe any flowcharts or technical/science diagrams step-by-step clearly."
     )
     contents = [
-        types.Part.from_bytes(data=png_bytes, mime_type="image/png"),
+        types.Part.from_bytes(data=image_bytes, mime_type=mime_type or "image/png"),
         prompt,
     ]
     return _generate_with_fallback(contents)
+
+
+def extract_pdf_page_visual(png_bytes: bytes, page_number: int) -> str | None:
+    return extract_image_visual(png_bytes, "image/png", f"PDF page {page_number}")
