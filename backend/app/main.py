@@ -294,11 +294,9 @@ def get_source_chunks(collection_name: str, source_name: str) -> SourceChunksRes
     )
 
 
-@app.delete("/collections/{collection_name}/sources/{source_name}", tags=["Collections"])
+@app.delete("/collections/{collection_name}/sources/{source_name:path}", tags=["Collections"])
 def delete_source(collection_name: str, source_name: str) -> dict:
     normalized = validate_collection_name(collection_name)
-    if normalized in DEMO_PROTECTED_COLLECTIONS:
-        raise HTTPException(status_code=403, detail=f"Demo collection '{normalized}' is protected from public deletion.")
     vs = get_vector_store()
     vs.delete_source(normalized, source_name)
     vs.invalidate_collection_cache(normalized)
