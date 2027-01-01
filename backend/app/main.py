@@ -307,6 +307,18 @@ def delete_source(collection_name: str, source_name: str) -> dict:
     }
 
 
+@app.patch("/collections/{collection_name}/rename", tags=["Collections"])
+def rename_collection(collection_name: str, payload: dict) -> dict:
+    old_col = validate_collection_name(collection_name)
+    if old_col in DEMO_PROTECTED_COLLECTIONS:
+        raise HTTPException(status_code=403, detail=f"Demo collection '{old_col}' is protected and cannot be renamed.")
+    new_col = validate_collection_name(str(payload.get("new_name", "")))
+    vs = get_vector_store()
+    renamed = vs.rename_collection(old_col, new_col)
+    vs.invalidate_collection_cache(old_col)
+    return {"renamed": True, "old_name": old_col, "new_name": renamed}
+
+
 @app.delete("/collections/{collection_name}", tags=["Collections"])
 def delete_collection(collection_name: str) -> dict:
     normalized_collection = validate_collection_name(collection_name)

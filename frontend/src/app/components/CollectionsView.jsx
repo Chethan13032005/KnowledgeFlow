@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 
+const PROTECTED_DEMO_COLLECTIONS = new Set(["sql", "dsa-placement-master"]);
+
 export default function CollectionsView({
   collections = [],
   activeCollection,
   onSelectCollection,
   onDeleteCollection,
   onCreateCollection,
+  onRenameCollection,
 }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newColName, setNewColName] = useState("");
@@ -40,6 +43,7 @@ export default function CollectionsView({
       <div className="collectionsGrid">
         {collections.map((col) => {
           const isActive = col === activeCollection;
+          const isProtected = PROTECTED_DEMO_COLLECTIONS.has(col);
 
           return (
             <div
@@ -51,20 +55,37 @@ export default function CollectionsView({
                   <span style={{ fontSize: "20px" }}>📁</span>
                   <span>{col}</span>
                 </span>
-                {isActive && (
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      background: "var(--badge-blue-bg)",
-                      color: "var(--badge-blue-text)",
-                      padding: "2px 8px",
-                      borderRadius: "999px",
-                    }}
-                  >
-                    Active
-                  </span>
-                )}
+                <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  {isProtected && (
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        background: "var(--badge-orange-bg)",
+                        color: "var(--badge-orange-text)",
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                      }}
+                      title="Default demo collection (cannot be deleted)"
+                    >
+                      Protected Demo
+                    </span>
+                  )}
+                  {isActive && (
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        background: "var(--badge-blue-bg)",
+                        color: "var(--badge-blue-text)",
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                      }}
+                    >
+                      Active
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="collectionMetrics">
@@ -85,14 +106,31 @@ export default function CollectionsView({
                   {isActive ? "Selected" : "Open Workspace"}
                 </button>
 
-                <button
-                  className="chunkActionButton"
-                  style={{ color: "#ef4444" }}
-                  title="Delete collection"
-                  onClick={() => onDeleteCollection(col)}
-                >
-                  Delete
-                </button>
+                {!isProtected && onRenameCollection && (
+                  <button
+                    className="chunkActionButton"
+                    title="Rename collection"
+                    onClick={() => {
+                      const next = window.prompt(`Rename collection "${col}" to:`, col);
+                      if (next && next.trim() && next.trim() !== col) {
+                        onRenameCollection(col, next.trim());
+                      }
+                    }}
+                  >
+                    Rename
+                  </button>
+                )}
+
+                {!isProtected && (
+                  <button
+                    className="chunkActionButton"
+                    style={{ color: "#ef4444" }}
+                    title="Delete collection"
+                    onClick={() => onDeleteCollection(col)}
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </div>
           );

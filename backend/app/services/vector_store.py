@@ -278,6 +278,16 @@ class VectorStore:
             with conn.cursor() as cur:
                 cur.execute("delete from rag_documents where collection_name = %s", (collection,))
 
+    def rename_collection(self, old_name: str, new_name: str) -> str:
+        old_col = normalize_collection_name(old_name)
+        new_col = normalize_collection_name(new_name)
+        with self.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("update rag_documents set collection_name = %s where collection_name = %s", (new_col, old_col))
+                cur.execute("update rag_chunks set collection_name = %s where collection_name = %s", (new_col, old_col))
+                cur.execute("update semantic_cache set collection_name = %s where collection_name = %s", (new_col, old_col))
+        return new_col
+
     def collection_stats(self, name: str) -> dict[str, Any]:
         collection = normalize_collection_name(name)
 

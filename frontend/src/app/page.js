@@ -564,6 +564,26 @@ export default function Home() {
     }
   }
 
+  async function handleRenameCollection(oldName, newName) {
+    try {
+      const res = await request(`/collections/${encodeURIComponent(oldName)}/rename`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ new_name: newName }),
+      });
+      const renamed = res?.new_name || newName;
+      setCollections((prev) => prev.map((c) => (c === oldName ? renamed : c)));
+      if (collectionName === oldName) {
+        setCollectionName(renamed);
+      }
+      showToast("success", `Renamed "${oldName}" to "${renamed}".`);
+      pushActivity("ingest", `Renamed collection ${oldName} -> ${renamed}`);
+      await loadCollections();
+    } catch (err) {
+      showToast("error", err.message);
+    }
+  }
+
   function handleCreateCollection(newName) {
     if (!newName) return;
     const clean = newName.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
@@ -683,6 +703,7 @@ export default function Home() {
               }}
               onDeleteCollection={handleDeleteCollection}
               onCreateCollection={handleCreateCollection}
+              onRenameCollection={handleRenameCollection}
             />
           )}
 
