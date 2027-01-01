@@ -64,7 +64,7 @@ export default function Home() {
   // Chat & Q&A
   const [question, setQuestion] = useState("");
   const [persona, setPersona] = useState("student");
-  const [topK, setTopK] = useState(3);
+  const [topK, setTopK] = useState(6);
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState([]);
   const [messages, setMessages] = useState([]);

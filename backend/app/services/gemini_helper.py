@@ -87,6 +87,7 @@ def extract_image_visual(image_bytes: bytes, mime_type: str, context_label: str)
 
     prompt = (
         f"You are extracting content from {context_label}. "
+        "Always output the exact chart/diagram title, subtitle, and axis labels first before any Markdown table or bullets. "
         "Preserve all visible text accurately. "
         "Convert any charts, graphs, or tables into structured Markdown tables with exact values and labels. "
         "Describe any flowcharts or technical/science diagrams step-by-step clearly."

@@ -20,7 +20,7 @@ class ChatMessage(BaseModel):
 class QueryRequest(BaseModel):
     collection_name: str
     question: str
-    top_k: int = 5
+    top_k: int = 6
     persona: str = "student"
     mode: str = "standard"
     chat_history: list[ChatMessage] = Field(default_factory=list)
