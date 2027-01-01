@@ -66,7 +66,18 @@ def load_txt(path: str) -> str:
 
 def load_docx(path: str) -> str:
     doc = Document(path)
-    return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+    parts = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+    for table in doc.tables:
+        rows = []
+        for row in table.rows:
+            cells = [" ".join(c.text.split()) for c in row.cells]
+            rows.append("| " + " | ".join(cells) + " |")
+        if rows:
+            if len(rows) > 1:
+                sep = "| " + " | ".join(["---"] * len(table.rows[0].cells)) + " |"
+                rows.insert(1, sep)
+            parts.append("\n" + "\n".join(rows))
+    return "\n".join(parts)
 
 
 def load_pptx(path: str) -> str:
