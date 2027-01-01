@@ -420,6 +420,7 @@ def query_stream(payload: QueryRequest):
             top_k=payload.top_k,
             persona=active_mode,
             chat_history=payload.chat_history,
+            source_names=payload.source_names,
         ),
         media_type="text/event-stream",
         headers={
@@ -443,6 +444,7 @@ def query(payload: QueryRequest) -> dict:
             top_k=payload.top_k,
             persona=active_mode,
             chat_history=payload.chat_history,
+            source_names=payload.source_names,
         )
 
         sources = []

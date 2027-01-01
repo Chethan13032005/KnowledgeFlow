@@ -166,7 +166,9 @@ class VectorStore:
 
         return len(chunks)
 
-    def query(self, collection_name: str, question: str, top_k: int = 5) -> list[dict[str, Any]]:
+    def query(
+        self, collection_name: str, question: str, top_k: int = 5, source_names: list[str] | None = None
+    ) -> list[dict[str, Any]]:
         collection = normalize_collection_name(collection_name)
 
         t0 = time.perf_counter()
@@ -176,28 +178,9 @@ class VectorStore:
         with self.get_conn() as conn:
             with conn.cursor() as cur:
                 t1 = time.perf_counter()
+                pg_vec = vector_to_pg(q_vector)
 
-                try:
-                    cur.execute(
-                        """
-                        select
-                          id,
-                          document_id,
-                          collection_name,
-                          source_type,
-                          source_name,
-                          chunk_index,
-                          content,
-                          metadata,
-                          similarity
-                        from match_rag_chunks(%s::extensions.vector, %s, %s)
-                        """,
-                        (vector_to_pg(q_vector), top_k, collection),
-                    )
-                    rows = cur.fetchall()
-                except Exception:
-                    conn.rollback()
-                    pg_vec = vector_to_pg(q_vector)
+                if source_names:
                     cur.execute(
                         """
                         select
@@ -211,13 +194,54 @@ class VectorStore:
                           metadata,
                           1 - (embedding <=> %s::extensions.vector) as similarity
                         from rag_chunks
-                        where collection_name = %s
+                        where collection_name = %s and source_name = ANY(%s)
                         order by embedding <=> %s::extensions.vector
                         limit %s
                         """,
-                        (pg_vec, collection, pg_vec, top_k),
+                        (pg_vec, collection, source_names, pg_vec, top_k),
                     )
                     rows = cur.fetchall()
+                else:
+                    try:
+                        cur.execute(
+                            """
+                            select
+                              id,
+                              document_id,
+                              collection_name,
+                              source_type,
+                              source_name,
+                              chunk_index,
+                              content,
+                              metadata,
+                              similarity
+                            from match_rag_chunks(%s::extensions.vector, %s, %s)
+                            """,
+                            (pg_vec, top_k, collection),
+                        )
+                        rows = cur.fetchall()
+                    except Exception:
+                        conn.rollback()
+                        cur.execute(
+                            """
+                            select
+                              id,
+                              document_id,
+                              collection_name,
+                              source_type,
+                              source_name,
+                              chunk_index,
+                              content,
+                              metadata,
+                              1 - (embedding <=> %s::extensions.vector) as similarity
+                            from rag_chunks
+                            where collection_name = %s
+                            order by embedding <=> %s::extensions.vector
+                            limit %s
+                            """,
+                            (pg_vec, collection, pg_vec, top_k),
+                        )
+                        rows = cur.fetchall()
                 log_timing("postgres vector search", time.perf_counter() - t1)
 
         items: list[dict[str, Any]] = []

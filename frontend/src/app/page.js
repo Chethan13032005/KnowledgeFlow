@@ -71,6 +71,7 @@ export default function Home() {
   const [chatHistory, setChatHistory] = useState([]);
   const [queryLoading, setQueryLoading] = useState(false);
   const [memoryEnabled, setMemoryEnabled] = useState(true);
+  const [selectedSources, setSelectedSources] = useState([]);
   const abortControllerRef = useRef(null);
 
   // Toast & Activity
@@ -217,6 +218,7 @@ export default function Home() {
 
   // When collection changes
   useEffect(() => {
+    setSelectedSources([]);
     loadStats(collectionName);
     loadCollectionSources(collectionName);
 
@@ -365,6 +367,7 @@ export default function Home() {
         top_k: Number(topK),
         mode: persona,
         persona,
+        source_names: selectedSources.length > 0 ? selectedSources : null,
         chat_history: memoryEnabled ? chatHistory.slice(-6) : [],
         signal: abortControllerRef.current.signal,
         onStart: () => {
@@ -477,6 +480,32 @@ export default function Home() {
       pushActivity("error", err.message);
     } finally {
       setQueryLoading(false);
+    }
+  }
+
+  function handleToggleSource(sourceNameToToggle) {
+    setSelectedSources((prev) =>
+      prev.includes(sourceNameToToggle)
+        ? prev.filter((s) => s !== sourceNameToToggle)
+        : [...prev, sourceNameToToggle]
+    );
+  }
+
+  async function handleDeleteSource(sourceNameToDelete) {
+    if (!window.confirm(`Delete source "${sourceNameToDelete}" from "${collectionName}"?`)) return;
+    try {
+      await request(
+        `/collections/${encodeURIComponent(collectionName)}/sources/${encodeURIComponent(sourceNameToDelete)}`,
+        { method: "DELETE" }
+      );
+      setSelectedSources((prev) => prev.filter((s) => s !== sourceNameToDelete));
+      showToast("success", `Deleted "${sourceNameToDelete}".`);
+      pushActivity("delete", `Deleted source ${sourceNameToDelete}`);
+      await loadCollectionSources(collectionName);
+      await loadStats(collectionName);
+      await loadAnalytics();
+    } catch (err) {
+      showToast("error", err.message);
     }
   }
 

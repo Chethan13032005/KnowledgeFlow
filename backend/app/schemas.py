@@ -23,6 +23,7 @@ class QueryRequest(BaseModel):
     top_k: int = 6
     persona: str = "student"
     mode: str = "standard"
+    source_names: list[str] | None = None
     chat_history: list[ChatMessage] = Field(default_factory=list)
 
 

@@ -159,6 +159,7 @@ class RAGService:
         persona: str = "standard",
         chat_history: list[Any] | None = None,
         background_tasks: Any = None,
+        source_names: list[str] | None = None,
     ) -> Generator[str, None, None]:
         """
         SSE stream with semantic caching, guardrails, confidence gating & telemetry.
@@ -185,8 +186,12 @@ class RAGService:
         q_vector = embed_query(sanitized_query)
         log_timing("query embedding", time.perf_counter() - t_emb)
 
-        cached = self.vector_store.check_semantic_cache(
-            q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+        cached = (
+            None
+            if source_names
+            else self.vector_store.check_semantic_cache(
+                q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+            )
         )
         if cached:
             ttft_ms = (time.perf_counter() - total_start) * 1000
@@ -213,7 +218,7 @@ class RAGService:
         history_text = format_history(history)
 
         t_ret = time.perf_counter()
-        retrieved = self.vector_store.query(collection_name, retrieval_question, top_k)
+        retrieved = self.vector_store.query(collection_name, retrieval_question, top_k, source_names=source_names)
         log_timing("retrieval", time.perf_counter() - t_ret)
 
         confidence = float(max((c.get("score") or 0.0 for c in retrieved), default=0.0)) if retrieved else 0.0
@@ -334,6 +339,7 @@ Answer (ONLY from the retrieved context above):"""
         top_k: int = 5,
         persona: str = "standard",
         chat_history: list[Any] | None = None,
+        source_names: list[str] | None = None,
     ) -> dict:
         """Synchronous fallback answer endpoint."""
         total_start = time.perf_counter()
@@ -349,8 +355,12 @@ Answer (ONLY from the retrieved context above):"""
 
         # Check cache (universal across text, code, docs)
         q_vector = embed_query(sanitized_query)
-        cached = self.vector_store.check_semantic_cache(
-            q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+        cached = (
+            None
+            if source_names
+            else self.vector_store.check_semantic_cache(
+                q_vector, mode=active_mode, collection_name=collection_name, threshold=0.84
+            )
         )
         if cached:
             return {
@@ -363,7 +373,7 @@ Answer (ONLY from the retrieved context above):"""
         history_text = format_history(history)
 
         t0 = time.perf_counter()
-        retrieved = self.vector_store.query(collection_name, retrieval_question, top_k)
+        retrieved = self.vector_store.query(collection_name, retrieval_question, top_k, source_names=source_names)
         log_timing("retrieval", time.perf_counter() - t0)
 
         confidence = float(max((c.get("score") or 0.0 for c in retrieved), default=0.0)) if retrieved else 0.0
