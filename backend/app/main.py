@@ -192,6 +192,21 @@ def health() -> HealthResponse:
     return HealthResponse(**data)
 
 
+@app.get("/test-gemini")
+def test_gemini():
+    settings = get_settings()
+    key = (settings.gemini_api_key or "").strip().strip("'\"")
+    if not key:
+        return {"status": "error", "error": "GEMINI_API_KEY is empty in settings"}
+    try:
+        from google import genai
+        client = genai.Client(api_key=key)
+        resp = client.models.generate_content(model="gemini-2.5-flash", contents="Reply with OK")
+        return {"status": "ok", "reply": (resp.text or "").strip(), "key_prefix": key[:6] + "..."}
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {str(exc)}", "key_prefix": key[:6] + "..."}
+
+
 @app.get("/test-groq")
 def test_groq():
     import urllib.request
