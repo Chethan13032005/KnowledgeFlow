@@ -45,8 +45,8 @@ export default function Home() {
   const [isWakingUp, setIsWakingUp] = useState(false);
 
   // Workspace / Collection
-  const [collectionName, setCollectionName] = useState("dsa-placement-master");
-  const [collections, setCollections] = useState(["dsa-placement-master"]);
+  const [collectionName, setCollectionName] = useState("general-workspace");
+  const [collections, setCollections] = useState(["general-workspace"]);
   const [stats, setStats] = useState(null);
   const [allSources, setAllSources] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
@@ -54,7 +54,7 @@ export default function Home() {
 
   // Ingestion Inputs
   const [activeTab, setActiveTab] = useState("text");
-  const [sourceName, setSourceName] = useState("dsa_notes");
+  const [sourceName, setSourceName] = useState("");
   const [rawText, setRawText] = useState("");
   const [url, setUrl] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");

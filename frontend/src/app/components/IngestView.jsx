@@ -142,7 +142,7 @@ export default function IngestView({
             <input
               type="text"
               className="standardInputText"
-              placeholder={activeTab === "file" ? "Defaults to filename" : "e.g. dynamic_programming_lecture"}
+              placeholder={activeTab === "file" ? "Defaults to filename" : "e.g. Untitled Source"}
               value={sourceName}
               onChange={(e) => setSourceName(e.target.value)}
             />
@@ -193,7 +193,7 @@ export default function IngestView({
           onClick={handleIngest}
           disabled={ingestLoading}
         >
-          {ingestLoading ? "Processing & Vectorizing..." : "⚡ Ingest & Vectorize Source"}
+          {ingestLoading ? "Processing & Vectorizing..." : "Ingest & Vectorize Source"}
         </button>
       </div>
     </div>

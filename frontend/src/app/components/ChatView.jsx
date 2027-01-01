@@ -78,52 +78,56 @@ export default function ChatView({
         {/* Welcome Greeting Hero - Shown when conversation hasn't started */}
         {messages.length === 0 && (
           <div className="welcomeGreetingHero">
-            <h2 className="greetingTitle">⚡ Welcome to KnowledgeFlow</h2>
+            <h2 className="greetingTitle">Welcome to KnowledgeFlow</h2>
             <p className="greetingSubtitle">
-              Spatial multi-source RAG assistant with pgvector caching, zero-overhead guardrails & real-time telemetry.
+              Spatial multi-source RAG assistant with pgvector caching, zero-overhead guardrails &amp; real-time telemetry.
             </p>
 
             <div className="trustPillsRow">
-              <span className="trustPill private">🔒 Private & Secure</span>
-              <span className="trustPill grounded">🎯 Source-Grounded</span>
-              <span className="trustPill multisource">📚 Multi-Source</span>
-              <span className="trustPill nohallucination">🛡️ Zero-Overhead Guardrails</span>
+              <span className="trustPill">Private &amp; Secure</span>
+              <span className="trustPill">Source-Grounded</span>
+              <span className="trustPill">Multi-Source</span>
+              <span className="trustPill">Zero-Overhead Guardrails</span>
             </div>
 
-            {/* Dynamic Recommendations derived directly from uploaded sources */}
-            <div style={{ width: "100%", marginTop: "16px" }}>
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  color: "var(--text-muted)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  marginBottom: "8px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                }}
-              >
-                <span>💡</span> Recommended based on {allSources.length > 0 ? `${allSources.length} uploaded source(s)` : "workspace"}:
-              </div>
+            {allSources.length > 0 ? (
+              <div style={{ width: "100%", marginTop: "16px" }}>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    color: "var(--text-secondary)",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.04em",
+                    marginBottom: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                  }}
+                >
+                  Recommended based on {allSources.length} uploaded {allSources.length === 1 ? "source" : "sources"}
+                </div>
 
-              <div className="promptSuggestionsRow">
-                {recommendations.map((promptText, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="suggestionChipButton"
-                    onClick={() => handleAsk(promptText)}
-                    title="Click to ask this question immediately"
-                  >
-                    <span>✦</span>
-                    <span>{promptText}</span>
-                  </button>
-                ))}
+                <div className="promptSuggestionsRow">
+                  {recommendations.map((promptText, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="suggestedPromptChip"
+                      onClick={() => handleAsk(promptText)}
+                      title="Click to ask this question"
+                    >
+                      <span>{promptText}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div style={{ marginTop: "16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                Upload a document or paste text to get started.
+              </div>
+            )}
           </div>
         )}
 
