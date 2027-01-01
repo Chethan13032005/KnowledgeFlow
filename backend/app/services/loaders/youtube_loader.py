@@ -96,46 +96,67 @@ def fetch_transcript(video_id: str):
 
 def load_youtube_transcript(url_or_id: str) -> dict:
     video_id = extract_youtube_video_id(url_or_id)
+    source_url = f"https://www.youtube.com/watch?v={video_id}"
+    text = ""
+    summary = None
+    title = ""
+    used_gemini_fallback = False
 
     try:
         transcript = fetch_transcript(video_id)
         text = transcript_items_to_text(transcript)
     except AttributeError:
-        transcript = YouTubeTranscriptApi.get_transcript(video_id, languages=["en", "en-US", "hi"])
-        text = transcript_items_to_text(transcript)
-    except (NoTranscriptFound, TranscriptsDisabled, VideoUnavailable) as exc:
-        raise ValueError(f"Transcript not available for this YouTube video: {type(exc).__name__}") from exc
-    except Exception as exc:
-        raise ValueError(f"Could not fetch YouTube transcript: {type(exc).__name__}") from exc
+        try:
+            transcript = YouTubeTranscriptApi.get_transcript(video_id, languages=["en", "en-US", "hi"])
+            text = transcript_items_to_text(transcript)
+        except Exception:
+            text = ""
+    except (NoTranscriptFound, TranscriptsDisabled, VideoUnavailable):
+        text = ""
+    except Exception:
+        text = ""
+
+    if not text.strip():
+        from app.services.gemini_helper import extract_youtube_transcript_with_gemini
+
+        fallback = extract_youtube_transcript_with_gemini(source_url)
+        text = (fallback.get("transcript") or "").strip()
+        summary = (fallback.get("summary") or "").strip() or None
+        title = (fallback.get("title") or "").strip()
+        used_gemini_fallback = True
 
     if not text.strip():
         raise ValueError("Transcript was fetched but empty.")
 
-    source_url = f"https://www.youtube.com/watch?v={video_id}"
-    combined_text = f"YouTube video ID: {video_id}\nURL: {source_url}\n\nTranscript:\n{text}"
-    summary = None
+    header_lines = [f"YouTube video ID: {video_id}", f"URL: {source_url}"]
+    if title:
+        header_lines.insert(0, f"Title: {title}")
+    combined_text = "\n".join(header_lines) + f"\n\nTranscript:\n{text}"
 
-    try:
-        from app.services.gemini_helper import analyze_youtube_video
+    if not used_gemini_fallback:
+        try:
+            from app.services.gemini_helper import analyze_youtube_video
 
-        extra = analyze_youtube_video(source_url)
-        if extra:
-            summary = extra.get("summary") or None
-            visual_notes = extra.get("visual_notes") or ""
-            extra_sections = []
-            if summary:
-                extra_sections.append(f"Video Summary:\n{summary}")
-            if visual_notes:
-                extra_sections.append(f"Visual & Slide Notes:\n{visual_notes}")
-            if extra_sections:
-                combined_text = f"{combined_text}\n\n" + "\n\n".join(extra_sections)
-    except Exception:
-        pass
+            extra = analyze_youtube_video(source_url)
+            if extra:
+                summary = extra.get("summary") or None
+                visual_notes = extra.get("visual_notes") or ""
+                extra_sections = []
+                if summary:
+                    extra_sections.append(f"Video Summary:\n{summary}")
+                if visual_notes:
+                    extra_sections.append(f"Visual & Slide Notes:\n{visual_notes}")
+                if extra_sections:
+                    combined_text = f"{combined_text}\n\n" + "\n\n".join(extra_sections)
+        except Exception:
+            pass
 
     return {
         "video_id": video_id,
+        "title": title or None,
         "source_name": f"youtube_{video_id}",
         "text": combined_text,
         "source_url": source_url,
         "summary": summary,
+        "extraction_method": "gemini_fallback" if used_gemini_fallback else "youtube_transcript_api",
     }
